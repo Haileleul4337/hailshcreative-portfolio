@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ClientReviews from "./client-reviews";
+import PrintGallery from "./print-gallery";
 import Image from "next/image";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, Instagram, Mail, Menu, X } from "lucide-react";
 
@@ -99,10 +100,7 @@ export default function Home() {
               <a href="#work" className="hero-view">Explore the work <ArrowDown size={17} strokeWidth={1.6} /></a>
             </div>
           </div>
-          <a className="hero-media" href={portfolioUrl} target="_blank" rel="noopener noreferrer" aria-label="Explore the Hailsh Creative Pic-Time portfolio">
-            <Image src="/portfolio/wedding.webp" alt="Bride and groom sharing a smile beneath a leafy canopy" fill unoptimized priority className="hero-image" />
-            <div className="hero-media-caption"><span>HAILSH CREATIVE</span><span>01 / SELECTED WORK</span></div>
-          </a>
+          <PrintGallery portfolioUrl={portfolioUrl} />
         </div>
         <div className="hero-footer shell"><span>Portraits / Graduations / Events / Lifestyle</span><span>Hailsh Creative — DMV</span></div>
       </section>

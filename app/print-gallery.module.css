@@ -1,0 +1,140 @@
+.gallery {
+  --wood: #514035;
+  --depth: 9px;
+  min-width: 0;
+}
+
+.room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 1.48;
+  perspective: 900px;
+  perspective-origin: 50% 41%;
+  background:
+    radial-gradient(ellipse at 14% 2%, #e3c8a0 0, transparent 58%),
+    linear-gradient(120deg, #bb9673 0%, #987556 57%, #715440 100%);
+}
+
+.room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(119deg, transparent 3%, #fff4cf40 4% 17%, transparent 18% 20%, #fff4cf30 21% 31%, transparent 32%);
+  filter: blur(7px);
+}
+
+.floor {
+  position: absolute;
+  inset: 75% 0 0;
+  background: linear-gradient(105deg, #c9ac89, #ac8d6a 60%, #917153);
+  box-shadow: 0 -1px 10px #543b261c;
+}
+
+.floor::before {
+  content: "";
+  position: absolute;
+  inset: 0 4%;
+  background:
+    radial-gradient(ellipse 26% 9% at 53% 45%, #3e291bbb, transparent),
+    radial-gradient(ellipse 17% 7% at 15% 18%, #4a362a99, transparent),
+    radial-gradient(ellipse 18% 7% at 86% 18%, #4a362a88, transparent);
+  filter: blur(2px);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stage {
+    transform: rotateX(var(--view-y, 0deg)) rotateY(var(--view-x, 0deg));
+    transition: transform 150ms ease-out;
+  }
+}
+
+.frame {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 37%;
+  aspect-ratio: .73;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(.22,.72,.22,1);
+}
+
+.frame[data-position="front"] {
+  transform: translate(-50%, -50%) translateZ(18px) rotateY(-8deg) rotateX(2deg);
+}
+
+.frame[data-position="left"] {
+  transform: translate(-123%, -50%) translateZ(-56px) rotateY(34deg) scale(.83);
+}
+
+.frame[data-position="right"] {
+  transform: translate(23%, -50%) translateZ(-56px) rotateY(-34deg) scale(.83);
+}
+
+.face, .back, .hit { position: absolute; inset: 0; }
+.back { background: #624934; transform: translateZ(calc(-1 * var(--depth))); }
+.edgeLeft, .edgeRight, .edgeBottom { position: absolute; display: block; }
+.edgeLeft, .edgeRight { inset-block: 0; width: var(--depth); }
+.edgeLeft { left: 0; background: #826448; transform-origin: left; transform: rotateY(90deg); }
+.edgeRight { right: 0; background: #483526; transform-origin: right; transform: rotateY(-90deg); }
+.edgeBottom { inset-inline: 0; bottom: 0; height: var(--depth); background: #544030; transform-origin: bottom; transform: rotateX(90deg); }
+
+.face {
+  display: grid;
+  padding: 2.05%;
+  background: linear-gradient(125deg, #97795d, var(--wood) 37%, #70543e 75%, #a28568);
+  box-shadow: inset 0 0 0 1px #3a281d7a;
+}
+.mat {
+  display: grid;
+  padding: 8% 8% 10%;
+  background: #f4ecde;
+  box-shadow: inset 1px 2px 3px #4732224d;
+}
+.aperture { position: relative; background: #dad0be; }
+.aperture img { object-fit: cover; object-position: center; }
+.aperture::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 1px 2px #493a2b40; pointer-events: none; }
+.hit {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translateZ(1px);
+}
+.hit:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.caption { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.selection { display: flex; align-items: baseline; gap: clamp(9px, 1.2vw, 18px); margin: 0; }
+.count { color: #695b4b; font: 11px/1.4 ui-monospace, monospace; white-space: nowrap; }
+.title { font: italic clamp(19px, 2vw, 27px)/1.15 Georgia, serif; }
+.controls { display: flex; align-items: center; gap: 4px; }
+.controls button, .controls a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #bcb2a5;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.controls a { border-color: transparent; }
+.controls button:hover, .controls a:hover { color: white; background: var(--ink); border-color: var(--ink); }
+
+@media (max-width: 680px) {
+  .room { aspect-ratio: 1.31; }
+  .frame { width: 40%; }
+  .caption { gap: 5px; padding-block: 8px; }
+  .controls { gap: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame { transition: none; }
+}
