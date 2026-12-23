@@ -114,26 +114,63 @@
 .selection { display: flex; align-items: baseline; gap: clamp(9px, 1.2vw, 18px); margin: 0; }
 .count { color: #695b4b; font: 11px/1.4 ui-monospace, monospace; white-space: nowrap; }
 .title { font: italic clamp(19px, 2vw, 27px)/1.15 Georgia, serif; }
-.controls { display: flex; align-items: center; gap: 4px; }
-.controls button, .controls a {
+.controls { display: flex; align-items: center; gap: 10px; }
+.controls button {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #bcb2a5;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #a39886;
   border-radius: 50%;
-  background: transparent;
-  color: var(--ink);
+  color: #322e27;
+  background: repeating-conic-gradient(#918674 0deg 3deg, #cfc5b4 3deg 6deg);
+  box-shadow: 0 3px 0 #978a77, 0 5px 8px #382b1729;
   cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
 }
-.controls a { border-color: transparent; }
-.controls button:hover, .controls a:hover { color: white; background: var(--ink); border-color: var(--ink); }
+.controls button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: inherit;
+  border: 1px solid #bcb2a2;
+  background: linear-gradient(150deg, #fffdf7, #e1d8c8);
+  box-shadow: inset 0 1px 0 #fff;
+}
+.controls button:active {
+  box-shadow: 0 1px 0 #978a77, inset 0 1px 2px #382b1729;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    animation: unfold 950ms cubic-bezier(.2,.72,.18,1) backwards;
+  }
+  @keyframes unfold {
+    from { transform: translate(-50%, -46%) translateZ(-80px) rotateY(-26deg) rotateZ(-3deg) scale(.88); }
+  }
+  .room::before {
+    animation: windowLight 1050ms ease-out;
+  }
+  @keyframes windowLight {
+    from { transform: translateX(-4%); opacity: .45; }
+  }
+  .controls button:active { transform: translateY(2px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .controls button:hover:not(:active) {
+    transform: perspective(220px) translateY(-2px) rotateX(9deg);
+    box-shadow: 0 5px 0 #978a77, 0 8px 12px #382b1733;
+  }
+}
 
 @media (max-width: 680px) {
   .room { aspect-ratio: 1.31; }
   .frame { width: 40%; }
   .caption { gap: 5px; padding-block: 8px; }
-  .controls { gap: 1px; }
+  .controls { gap: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .frame { transition: none; }

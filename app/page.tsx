@@ -4,7 +4,7 @@ import { useState } from "react";
 import ClientReviews from "./client-reviews";
 import PrintGallery from "./print-gallery";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, Instagram, Mail, Menu, X } from "lucide-react";
+import { Aperture, ArrowRight, ArrowUpRight, Check, Instagram, Mail, Menu, X } from "lucide-react";
 
 const portfolioUrl = "https://hailshcreative.pic-time.com/portfolio";
 const portfolioEmbed = "https://hailshcreative.pic-time.com/client?headless=true";
@@ -74,7 +74,7 @@ export default function Home() {
             <a href="#services">Services</a>
             <a href="#about">About</a>
           </nav>
-          <a href="#inquire" className="header-book">Let&apos;s talk <ArrowUpRight size={17} strokeWidth={1.6} /></a>
+          <a href="#inquire" className="header-book press-control">Let&apos;s talk <ArrowUpRight size={17} strokeWidth={1.6} /></a>
           <button type="button" className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -96,8 +96,12 @@ export default function Home() {
             <h1>Photographs<br />that feel <em>like you.</em></h1>
             <p>Considered photography for people and moments worth remembering. Relaxed in the moment. Beautiful for years to come.</p>
             <div className="hero-actions">
-              <a href="#inquire" className="hero-book">Book a session <ArrowUpRight size={20} strokeWidth={1.6} /></a>
-              <a href="#work" className="hero-view">Explore the work <ArrowDown size={17} strokeWidth={1.6} /></a>
+              <a href={portfolioUrl} className="hero-photos press-control">
+                <span className="iris" aria-hidden="true"><Aperture size={22} strokeWidth={1.6} /></span>
+                View all photos
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+              <a href="#inquire" className="hero-book press-control">Book a session <ArrowRight size={16} aria-hidden="true" /></a>
             </div>
           </div>
           <PrintGallery portfolioUrl={portfolioUrl} />
@@ -190,7 +194,7 @@ export default function Home() {
               <div className="field"><label htmlFor="date">Preferred date <span className="optional">(if known)</span></label><input id="date" name="date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
               <div className="field field-full"><label htmlFor="details">Tell me a little more <span className="optional">(optional)</span></label><textarea id="details" name="details" rows={3} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder="Your ideas, location, or anything I should know" /></div>
             </div>
-            <button className="submit-button" type="submit" disabled={submitting}>{submitting ? "Sending your inquiry…" : "Send inquiry"} <ArrowRight size={20} strokeWidth={1.7} /></button>
+            <button className="submit-button press-control" type="submit" disabled={submitting}>{submitting ? "Sending your inquiry…" : "Send inquiry"} <ArrowRight size={20} strokeWidth={1.7} /></button>
             <p className="form-note">I&apos;ll be in touch by email soon.</p>
             <p className={"form-status " + status} role="status" aria-live="polite">
               {status === "success" && <><Check size={18} /> Thank you! Your inquiry was sent. I&apos;ll be in touch soon.</>}

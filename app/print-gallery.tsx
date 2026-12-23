@@ -2,7 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import styles from "./print-gallery.module.css";
 
 const prints = [
@@ -90,7 +90,6 @@ export default function PrintGallery({ portfolioUrl }: { portfolioUrl: string })
         <div className={styles.controls}>
           <button type="button" onClick={() => step(-1)} aria-label="Previous photograph"><ArrowLeft size={18} /></button>
           <button ref={nextButton} type="button" onClick={() => step(1)} aria-label="Next photograph"><ArrowRight size={18} /></button>
-          <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" aria-label="Open full Pic-Time portfolio"><ArrowUpRight size={18} /></a>
         </div>
       </div>
     </section>
