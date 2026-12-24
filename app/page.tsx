@@ -90,6 +90,7 @@ export default function Home() {
       </header>
 
       <section id="top" className="hero">
+        <div className="gallery-tour">
         <div className="shell hero-inner">
           <div className="hero-copy">
             <div className="hero-topline"><span className="small-rule" /> Washington, DC · Maryland · Virginia</div>
@@ -104,7 +105,8 @@ export default function Home() {
               <a href="#inquire" className="hero-book press-control">Book a session <ArrowRight size={16} aria-hidden="true" /></a>
             </div>
           </div>
-          <PrintGallery portfolioUrl={portfolioUrl} />
+          <PrintGallery />
+        </div>
         </div>
         <div className="hero-footer shell"><span>Portraits / Graduations / Events / Lifestyle</span><span>Hailsh Creative — DMV</span></div>
       </section>

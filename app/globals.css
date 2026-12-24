@@ -289,3 +289,9 @@ h2 em { color: var(--accent); }
   .review-sheet h1 em::before { content: " "; }
   .review-heading { align-items: flex-start; flex-direction: column; }
 }
+
+.gallery-tour { position: relative; flex: 1; display: grid; }
+@media (min-width: 901px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .gallery-tour[data-camera="ready"] { display: block; min-height: calc(100svh + min(90svh, 820px)); }
+  .gallery-tour[data-camera="ready"] .hero-inner { position: sticky; top: 78px; min-height: calc(100svh - 78px); }
+}

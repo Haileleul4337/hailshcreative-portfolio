@@ -1,97 +1,95 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Maximize2, Pause, Play } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { imageUrl, photos, wrapIndex, type SourceRect } from "./gallery-photos";
+import type { GalleryScene } from "./gallery-scene";
+import PhotoLightbox from "./photo-lightbox";
 import styles from "./print-gallery.module.css";
 
-const prints = [
-  { title: "Wedding", file: "wedding", alt: "A bride and groom walking together on a garden staircase" },
-  { title: "Graduation", file: "graduate", alt: "A graduate in black and gold holding her cap on stone steps" },
-  { title: "Studio portrait", file: "studio", alt: "A woman in a pale mint hijab reflected in a studio mirror" },
-];
-
-export default function PrintGallery({ portfolioUrl }: { portfolioUrl: string }) {
+export default function PrintGallery() {
   const [active, setActive] = useState(0);
-  const nextButton = useRef<HTMLButtonElement>(null);
-  const current = prints[active];
+  const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [opened, setOpened] = useState<{ initial: number; source?: SourceRect } | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const fallback = useRef<HTMLImageElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const scene = useRef<GalleryScene | null>(null);
+  const current = useRef(0);
+  const modalOpen = useRef(false);
+  const pausedRef = useRef(false);
+  const select = useCallback((index: number) => { current.current = index; setActive(index); }, []);
+  const open = useCallback((initial: number, source?: SourceRect) => {
+    modalOpen.current = true; scene.current?.cover(true); setOpened({ initial, source });
+  }, []);
+
+  useEffect(() => {
+    const surface = canvas.current!;
+    const tour = surface.closest<HTMLElement>(".gallery-tour")!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let generation = 0;
+    async function configure() {
+      const attempt = ++generation;
+      scene.current?.dispose(); scene.current = null; setReady(false);
+      if (reduced.matches) return;
+      try {
+        const { createGallery } = await import("./gallery-scene");
+        if (attempt !== generation) return;
+        const instance = createGallery(surface, tour, {
+          active: current.current, select, open,
+          ready: () => { if (attempt === generation) setReady(true); },
+          fail: () => { if (attempt === generation) { scene.current = null; setReady(false); } },
+        });
+        scene.current = instance;
+        instance.cover(modalOpen.current); instance.pause(pausedRef.current);
+      } catch { if (attempt === generation) setReady(false); }
+    }
+    void configure();
+    reduced.addEventListener("change", configure);
+    return () => { generation++; reduced.removeEventListener("change", configure); scene.current?.dispose(); scene.current = null; };
+  }, [open, select]);
 
   function step(direction: number) {
-    setActive(index => (index + direction + prints.length) % prints.length);
+    if (ready && scene.current) scene.current.step(direction);
+    else { select(wrapIndex(current.current + direction)); scene.current?.step(direction); }
   }
-
-  function handleKey(event: KeyboardEvent<HTMLElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      if (event.target instanceof Element && event.target.closest("[data-position]")) {
-        nextButton.current?.focus({ preventScroll: true });
-      }
-      step(event.key === "ArrowLeft" ? -1 : 1);
-    }
+  function openCurrent() { open(active, ready ? scene.current?.bounds() : fallback.current?.getBoundingClientRect()); }
+  function close() {
+    modalOpen.current = false; setOpened(null); scene.current?.cover(false);
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
   }
-
-  function lookAround(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
-    const room = event.currentTarget;
-    const bounds = room.getBoundingClientRect();
-    room.style.setProperty("--view-x", (((event.clientX - bounds.left) / bounds.width - .5) * 9) + "deg");
-    room.style.setProperty("--view-y", ((.5 - (event.clientY - bounds.top) / bounds.height) * 5) + "deg");
-  }
-
+  const photo = photos[active];
   return (
-    <section className={styles.gallery} aria-label="Featured photography" onKeyDown={handleKey}>
-      <div className={styles.room} onPointerMove={lookAround} onPointerLeave={event => {
-        event.currentTarget.style.removeProperty("--view-x");
-        event.currentTarget.style.removeProperty("--view-y");
-      }}>
-        <div className={styles.floor} aria-hidden="true" />
-        <div className={styles.stage}>
-          {prints.map((print, index) => {
-            const offset = (index - active + prints.length) % prints.length;
-            const position = ["front", "right", "left"][offset];
-            return (
-              <div key={print.file} className={styles.frame} data-position={position}>
-                <span className={styles.back} aria-hidden="true" />
-                <span className={styles.edgeLeft} aria-hidden="true" />
-                <span className={styles.edgeRight} aria-hidden="true" />
-                <span className={styles.edgeBottom} aria-hidden="true" />
-                <div className={styles.face}>
-                  <div className={styles.mat}>
-                    <div className={styles.aperture}>
-                      <Image
-                        src={"/portfolio/" + print.file + ".webp"}
-                        alt={index === active ? print.alt : ""}
-                        fill
-                        sizes="(max-width: 900px) 44vw, (max-width: 1500px) 24vw, 330px"
-                        priority={index === 0}
-                      />
-                    </div>
-                  </div>
-                </div>
-                {index === active ? (
-                  <a className={styles.hit} href={portfolioUrl} target="_blank" rel="noopener noreferrer" aria-label={"Open the Pic-Time portfolio, featuring " + print.title} />
-                ) : (
-                  <button className={styles.hit} type="button" onClick={event => {
-                    if (event.detail === 0) nextButton.current?.focus({ preventScroll: true });
-                    setActive(index);
-                  }} aria-label={"Show " + print.title.toLowerCase() + " photograph"} />
-                )}
-              </div>
-            );
-          })}
-        </div>
+    <section className={styles.gallery} aria-label="Featured photography" onKeyDown={event => {
+      if (modalOpen.current || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault(); step(event.key === "ArrowLeft" ? -1 : 1);
+      }
+    }}>
+      <div className={styles.room} data-renderer={ready ? "webgl" : "still"}>
+        <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+        {!ready && <button type="button" className={styles.poster} onClick={openCurrent} aria-label={"Open " + photo.title}>
+          <Image ref={fallback} src={imageUrl(active)} alt={photo.alt} width={1365} height={2048} priority unoptimized />
+        </button>}
+        {ready && <button type="button" className={styles.motion} aria-label={paused ? "Resume floating motion" : "Pause floating motion"} aria-pressed={paused}
+          onClick={() => { const next = !paused; pausedRef.current = next; setPaused(next); scene.current?.pause(next); }}>
+          {paused ? <Play size={15} /> : <Pause size={15} />}
+        </button>}
       </div>
       <div className={styles.caption}>
-        <p className={styles.selection} aria-live="polite" aria-atomic="true">
-          <span className={styles.count}>0{active + 1} / 0{prints.length}</span>
-          <span className={styles.title}>{current.title}</span>
-        </p>
+        <div className={styles.selection} aria-live="polite">
+          <span className={styles.category}>{String(active + 1).padStart(2, "0")} / 06 · {photo.category}</span>
+          <span className={styles.title}>{photo.title}</span>
+        </div>
         <div className={styles.controls}>
-          <button type="button" onClick={() => step(-1)} aria-label="Previous photograph"><ArrowLeft size={18} /></button>
-          <button ref={nextButton} type="button" onClick={() => step(1)} aria-label="Next photograph"><ArrowRight size={18} /></button>
+          <button type="button" onClick={() => step(-1)} aria-label="Previous photograph"><ArrowLeft size={17} /></button>
+          <button type="button" onClick={() => step(1)} aria-label="Next photograph"><ArrowRight size={17} /></button>
+          <button type="button" className={styles.expand} ref={opener} onClick={openCurrent} aria-label="Open full-screen photograph"><Maximize2 size={16} /> <span>Open</span></button>
         </div>
       </div>
+      {opened && <PhotoLightbox {...opened} dismiss={close} />}
     </section>
   );
 }
