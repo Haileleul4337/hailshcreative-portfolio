@@ -1,33 +1,26 @@
 .gallery { min-width: 0; }
-.room {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  aspect-ratio: 1.55;
-  border-radius: 3px;
-  background:
-    radial-gradient(ellipse at 18% 10%, #c19d7345, transparent 60%),
-    linear-gradient(180deg, #4b423b 0%, #5a4a40 58%, #786350 78%, #514337 100%);
-  box-shadow: inset 0 0 60px #211c1a29;
-}
-.room::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 8%, #eacfa122 21%, transparent 43%), radial-gradient(ellipse 46% 3% at 50% 86%, #241e1b77, transparent);
-}
-.canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
-.room[data-renderer="still"] .canvas { visibility: hidden; }
-.poster {
-  position: absolute; inset: 9% 0; margin-inline: auto; width: fit-content;
-  padding: 6px; border: 1px solid #b8a894; background: #eee7d8; box-shadow: 0 8px 16px #211b1866; cursor: zoom-in;
-}
-.poster img { display: block; width: auto; height: 100%; object-fit: contain; }
-.motion {
-  position: absolute; top: 10px; right: 10px; display: grid; place-items: center;
-  width: 44px; height: 44px; border-radius: 50%; background: #2e2924db; color: #fff7e9; border: 1px solid #c3b09799; cursor: pointer;
-}
+.cameraHeader { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); gap: 8px; }
+.cameraHeader > span { display: inline-flex; align-items: center; gap: 8px; color: #554c40; font: 650 11px/1.2 ui-monospace, monospace; letter-spacing: .09em; }
+.cameraHeader button { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 0 5px 10px; font-size: 12px; font-weight: 650; color: #3c3328; background: transparent; border: 0; cursor: pointer; }
+.stage { isolation: isolate; position: relative; aspect-ratio: 1.5; overflow: hidden; background: var(--paper); perspective: 900px; }
+.parallax, .camera { position: absolute; inset: 0; }
+.parallax { transform: translateY(var(--rise, 0px)) rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)); transition: transform .25s ease-out; }
+.camera { transform-origin: 18.6% 64.2%; transition: transform .65s cubic-bezier(.22,.72,.2,1); }
+.stage[data-closeup="true"] .camera { transform: translate(31.4%, -14.2%) rotate(23.75deg) scale(2.9); }
+.bodyPhoto { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+.parallax { mix-blend-mode: multiply; }
+.monitor { position: absolute; left: 3.824%; top: 61.544%; width: 23.5294%; height: 22.0588%; transform-origin: 0 0; transform: matrix(.95,-.419,.49,.9,0,0); user-select: none; touch-action: pan-y pinch-zoom; cursor: zoom-in; background: #171917; margin: 0; padding: 0; border: 0; border-radius: 1px; }
+.monitor:focus-visible { outline: 3px solid #f2c46d; outline-offset: 2px; }
+.glass { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; background: linear-gradient(125deg,#1d2221,#0c0e0e); }
+.playbackPhoto, .shader { position: absolute; left: 50%; top: 0; height: 100%; width: auto; aspect-ratio: 1365 / 2048; transform: translateX(-50%); object-fit: contain; pointer-events: none; }
+.shader { opacity: 0; }
+.playbackIcon, .frameNumber { position: absolute; color: #ebeee5; font: 500 clamp(3px, .52vw, 8px)/1 ui-monospace, monospace; pointer-events: none; }
+.playbackIcon { top: 9%; left: 5%; }
+.frameNumber { right: 4%; bottom: 7%; }
+.hint { margin: 9px 0 0; color: #635a50; font-size: 12px; line-height: 1.4; }
+.hint span:nth-child(2) { display: none; }
+@media (pointer: coarse) { .hint span:first-child { display: none; } .hint span:nth-child(2) { display: inline; } }
+@media (prefers-reduced-motion: reduce) { .camera, .parallax { transition: none; } }
 .caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 0; border-bottom: 1px solid var(--line); }
 .selection { display: grid; gap: 6px; }
 .category { margin: 0; color: #75664f; font: 600 10px/1.35 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; }
@@ -75,7 +68,7 @@
 .metaNote { font-size: 12px; line-height: 1.5; margin: 9px 0 0; }
 .lightboxNav { padding-top: 10px; border-top: 1px solid #49453d; }
 @media (max-width: 680px) {
-  .room { aspect-ratio: 1.23; }
+
   .caption { gap: 6px; padding-block: 12px; }
   .controls { gap: 5px; }
   .controls .expand { padding: 0; width: 44px; }

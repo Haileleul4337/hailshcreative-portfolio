@@ -1,33 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import ClientReviews from "./client-reviews";
 import PrintGallery from "./print-gallery";
+import PhotoLightbox from "./photo-lightbox";
+import StudioMotion from "./studio-motion";
+import { photos, imageUrl, type SourceRect } from "./gallery-photos";
+import "./studio.css";
 import Image from "next/image";
-import { Aperture, ArrowRight, ArrowUpRight, Check, Instagram, Mail, Menu, X } from "lucide-react";
+import { Aperture, ArrowRight, ArrowUpRight, Check, ChevronDown, Film, Instagram, Mail, Menu, X } from "lucide-react";
 
 const portfolioUrl = "https://hailshcreative.pic-time.com/portfolio";
 const portfolioEmbed = "https://hailshcreative.pic-time.com/client?headless=true";
 const formEndpoint = "https://formspree.io/f/xeergwpg";
 const emptyForm = { name: "", email: "", service: "", date: "", details: "" };
-const samples = [
-  { src: "/portfolio/graduate.webp", alt: "Smiling graduate in a black gown and gold hood holding her cap", title: "Milestones" },
-  { src: "/portfolio/embroidery.webp", alt: "Outdoor portrait in an embroidered Ethiopian dress beside carved wood", title: "Personal stories" },
-  { src: "/portfolio/studio.webp", alt: "Studio portrait in a pale mint hijab beside a mirror", title: "Portraits" },
-];
-
+const selections = [0, 1, 2];
 const services = [
-  { number: "01", name: "Portraits", description: "For the moments you want to remember as yourself." },
-  { number: "02", name: "Graduations", description: "A milestone worth celebrating beautifully." },
-  { number: "03", name: "Events", description: "The people, atmosphere, and details that matter." },
-  { number: "04", name: "Lifestyle", description: "Natural images with intention and character." },
+  { name: "Weddings", value: "Wedding", description: "The ceremony, the celebration, and the moments in between." },
+  { name: "Events", value: "Event", description: "Coverage of the room, the people, and the energy of the night." },
+  { name: "Real estate", value: "Real estate", description: "Listing photographs and walkthrough videos that show how a space flows." },
+  { name: "Portraits", value: "Portrait", description: "Personal portraits, from studio sessions to outdoor settings." },
+  { name: "Graduations", value: "Graduation", description: "Caps, gowns, and the people who helped you get here." },
+  { name: "Lifestyle", value: "Lifestyle", description: "On-location imagery for individuals and brands." },
 ];
 
 function jumpTo(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
 export default function Home() {
+  const [selected, setSelected] = useState<{ initial: number; source?: SourceRect } | null>(null);
+  const proofOpener = useRef<HTMLButtonElement | null>(null);
+  const [embedOpen, setEmbedOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
@@ -62,7 +66,8 @@ export default function Home() {
   }
 
   return (
-    <main>
+    <main className="studio">
+      <StudioMotion />
       <header className="site-header">
         <div className="shell header-inner">
           <a href="#top" className="brand" aria-label="Hailsh Creative home">
@@ -89,13 +94,13 @@ export default function Home() {
         )}
       </header>
 
-      <section id="top" className="hero">
+      <section data-motion-section id="top" className="hero">
         <div className="gallery-tour">
         <div className="shell hero-inner">
           <div className="hero-copy">
             <div className="hero-topline"><span className="small-rule" /> Washington, DC · Maryland · Virginia</div>
             <h1>Photographs<br />that feel <em>like you.</em></h1>
-            <p>Considered photography for people and moments worth remembering. Relaxed in the moment. Beautiful for years to come.</p>
+            <p>Weddings, events, portraits, and real estate, photographed in Washington, DC, Maryland, and Virginia.</p>
             <div className="hero-actions">
               <a href={portfolioUrl} className="hero-photos press-control">
                 <span className="iris" aria-hidden="true"><Aperture size={22} strokeWidth={1.6} /></span>
@@ -108,46 +113,47 @@ export default function Home() {
           <PrintGallery />
         </div>
         </div>
-        <div className="hero-footer shell"><span>Portraits / Graduations / Events / Lifestyle</span><span>Hailsh Creative — DMV</span></div>
+        
       </section>
 
-      <section id="work" className="work-section section-anchor">
+      <section data-motion-section id="work" className="work-section section-anchor">
         <div className="shell">
           <div className="section-heading">
-            <div><p className="eyebrow">01 / The work</p><h2>Take a <em>closer look.</em></h2></div>
-            <p className="heading-aside">Real moments, thoughtfully seen. Explore the latest images from my Pic-Time portfolio.</p>
+            <div><p className="eyebrow">Selected work</p><h2>The contact <em>sheet.</em></h2></div>
+            <a className="text-link" href={portfolioUrl}>View all photos on Pic-Time <ArrowUpRight size={17} /></a>
           </div>
-          <div className="sample-grid">
-            {samples.map((sample, index) => (
-              <a className="sample-card" href={portfolioUrl} target="_blank" rel="noopener noreferrer" key={sample.src} aria-label={"Explore " + sample.title + " in the Pic-Time portfolio"}>
-                <div className="sample-photo"><Image src={sample.src} alt={sample.alt} fill unoptimized loading="lazy" /></div>
-                <div className="sample-caption"><span>0{index + 1} / {sample.title}</span><ArrowUpRight size={18} /></div>
-              </a>
+          <div className="sample-grid filmstrip">
+            {selections.map(index => (
+              <button type="button" className="sample-card" key={photos[index].file} aria-label={"Open " + photos[index].title} onClick={e => {
+                proofOpener.current = e.currentTarget;
+                setSelected({ initial: index, source: e.currentTarget.querySelector("img")?.getBoundingClientRect() });
+              }}>
+                <span className="sample-photo"><Image src={imageUrl(index)} alt={photos[index].alt} fill unoptimized loading="lazy" /></span>
+                <span className="sample-caption"><span>{photos[index].title}</span><ArrowUpRight size={17} /></span>
+              </button>
             ))}
           </div>
-          <div className="full-gallery-heading"><span>Explore the complete portfolio</span><span>Updated on Pic-Time</span></div>
-          <div className="portfolio-frame">
-            <iframe title="Hailsh Creative photography portfolio" src={portfolioEmbed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-          </div>
-          <div className="portfolio-tail">
-            <span>New work is added to this collection as the portfolio grows.</span>
-            <a href={portfolioUrl} target="_blank" rel="noopener noreferrer">View portfolio on Pic-Time <ArrowUpRight size={17} /></a>
-          </div>
+          <details className="portfolio-drawer" onToggle={e => setEmbedOpen(e.currentTarget.open)}>
+            <summary>Browse the complete portfolio here <ChevronDown size={19} /></summary>
+            {embedOpen && <div className="portfolio-frame">
+              <iframe title="Hailsh Creative photography portfolio" src={portfolioEmbed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+            </div>}
+          </details>
         </div>
       </section>
 
-      <section id="services" className="services-section section-anchor">
+      <section data-motion-section id="services" className="services-section section-anchor">
         <div className="shell services-grid">
           <div className="services-intro">
-            <p className="eyebrow">02 / What I photograph</p>
-            <h2>Every story<br />deserves <em>care.</em></h2>
-            <p>Whether it&apos;s a portrait of who you are now or a day you&apos;ll always remember, we&apos;ll make something personal together.</p>
+            <p className="eyebrow">Photography services</p>
+            <h2>What are you<br /><em>planning?</em></h2>
+            <div className="lens-object" aria-hidden="true"><div className="lens-shadow" /><div className="lens-barrel"><div className="lens-front"><Aperture /></div></div></div>
             <a className="text-link" href="#inquire">Tell me what you have in mind <ArrowUpRight size={17} /></a>
           </div>
           <div className="service-list">
             {services.map((service) => (
-              <a href="#inquire" className="service-row" key={service.number}>
-                <span className="service-number">{service.number}</span>
+              <a href="#inquire" className="service-row" key={service.value} onClick={() => setForm(f => ({ ...f, service: service.value }))}>
+                <span className="index-tab" aria-hidden="true" />
                 <span className="service-copy"><strong>{service.name}</strong><small>{service.description}</small></span>
                 <ArrowUpRight size={21} strokeWidth={1.5} />
               </a>
@@ -156,8 +162,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="about" className="about-section section-anchor">
+      <section data-motion-section id="about" className="about-section section-anchor">
         <div className="shell about-grid">
+          <div className="print-stack">
+            <div className="print-under" aria-hidden="true"><Image src="/portfolio/embroidery.webp" alt="" fill sizes="(max-width: 900px) 80vw, 35vw" unoptimized /></div>
           <a className="about-photo" href={portfolioUrl} target="_blank" rel="noopener noreferrer" aria-label="View more Hailsh Creative photography on Pic-Time">
             <Image src="/portfolio/coffee-portrait.webp" alt="Studio portrait of a woman in a warm brown hijab holding a coffee cup" fill unoptimized />
             <span className="about-signature">
@@ -165,8 +173,9 @@ export default function Home() {
               <span>Hailsh Creative</span>
             </span>
           </a>
+          </div>
           <div className="about-copy">
-            <p className="eyebrow">03 / Behind the camera</p>
+            <p className="eyebrow">Behind the camera</p>
             <h2>Good photos start with <em>feeling comfortable.</em></h2>
             <p>I&apos;m Haileleul, a DMV-based photographer. I create clean, confident images while making the experience feel easy and natural. I&apos;ll guide you when you need it and leave room for the moments that happen on their own.</p>
             <a className="text-link" href="#inquire">Let&apos;s make something together <ArrowUpRight size={17} /></a>
@@ -176,23 +185,24 @@ export default function Home() {
 
       <ClientReviews />
 
-      <section id="inquire" className="inquire-section section-anchor">
+      <section data-motion-section id="inquire" className="inquire-section section-anchor">
         <div className="shell inquire-grid">
           <div className="inquire-intro">
-            <p className="eyebrow">04 / Get in touch</p>
+            <p className="eyebrow">Book a shoot</p>
             <h2>Let&apos;s make<br />it <em>happen.</em></h2>
-            <p>Tell me what you&apos;re planning. I&apos;ll reply by email with availability and next steps. No long questionnaire to get started.</p>
+            <p>Tell me what you&apos;re planning. I&apos;ll reply by email with availability and next steps. </p>
+            <div className="mail-object" aria-hidden="true"><span className="mail-card"><Aperture /></span><span className="mail-pocket" /></div>
             <div className="contact-links">
               <a href="mailto:hailshbusiness@gmail.com"><Mail size={19} strokeWidth={1.5} /> hailshbusiness@gmail.com</a>
               <a href="https://instagram.com/hailsh_creative" target="_blank" rel="noopener noreferrer"><Instagram size={19} strokeWidth={1.5} /> @hailsh_creative</a>
             </div>
           </div>
           <form className="inquiry-form" onSubmit={sendInquiry}>
-            <div className="form-heading"><span>Start your inquiry</span><span>01 — 05</span></div>
+            <div className="form-heading"><span>Start your inquiry</span><Aperture size={16} aria-hidden="true" /></div>
             <div className="form-grid">
               <div className="field"><label htmlFor="name">Your name <span>*</span></label><input id="name" name="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your full name" autoComplete="name" required /></div>
               <div className="field"><label htmlFor="email">Email address <span>*</span></label><input id="email" name="email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" autoComplete="email" required /></div>
-              <div className="field"><label htmlFor="service">What are you booking? <span>*</span></label><select id="service" name="service" value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })} required><option value="" disabled>Select a session</option><option>Portrait</option><option>Graduation</option><option>Event</option><option>Lifestyle</option><option>Other</option></select></div>
+              <div className="field"><label htmlFor="service">What are you booking? <span>*</span></label><select id="service" name="service" value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })} required><option value="" disabled>Select a session</option>{services.map(s => <option key={s.value} value={s.value}>{s.name}</option>)}<option>Other</option></select></div>
               <div className="field"><label htmlFor="date">Preferred date <span className="optional">(if known)</span></label><input id="date" name="date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
               <div className="field field-full"><label htmlFor="details">Tell me a little more <span className="optional">(optional)</span></label><textarea id="details" name="details" rows={3} value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder="Your ideas, location, or anything I should know" /></div>
             </div>
@@ -206,13 +216,17 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="site-footer">
+      <footer data-motion-section className="site-footer">
         <div className="shell footer-inner">
           <div><strong>Hailsh <em>Creative</em></strong><span>Photography with feeling.</span></div>
           <div><span>Washington, DC · Maryland · Virginia</span><span>© {new Date().getFullYear()} Hailsh Creative</span></div>
-          <a href="#top">Back to top ↑</a>
+          <a className="rewind-link" href="#top"><Film size={18} /> Back to top ↑</a>
         </div>
       </footer>
+      {selected && <PhotoLightbox {...selected} dismiss={() => {
+        setSelected(null);
+        requestAnimationFrame(() => proofOpener.current?.focus({ preventScroll: true }));
+      }} />}
     </main>
   );
 }

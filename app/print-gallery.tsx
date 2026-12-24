@@ -1,94 +1,156 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Maximize2, Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Camera, Maximize2, Scan, ZoomIn } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { imageUrl, photos, wrapIndex, type SourceRect } from "./gallery-photos";
-import type { GalleryScene } from "./gallery-scene";
 import PhotoLightbox from "./photo-lightbox";
 import styles from "./print-gallery.module.css";
 
 export default function PrintGallery() {
   const [active, setActive] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [closeUp, setCloseUp] = useState(false);
   const [opened, setOpened] = useState<{ initial: number; source?: SourceRect } | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const fallback = useRef<HTMLImageElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const scene = useRef<GalleryScene | null>(null);
-  const current = useRef(0);
-  const modalOpen = useRef(false);
-  const pausedRef = useRef(false);
-  const select = useCallback((index: number) => { current.current = index; setActive(index); }, []);
-  const open = useCallback((initial: number, source?: SourceRect) => {
-    modalOpen.current = true; scene.current?.cover(true); setOpened({ initial, source });
+  const activeRef = useRef(0);
+  const stage = useRef<HTMLDivElement>(null);
+  const monitor = useRef<HTMLButtonElement>(null);
+  const photoElement = useRef<HTMLImageElement>(null);
+  const effect = useRef<HTMLCanvasElement>(null);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
+  const touch = useRef<{ x: number; y: number; id: number } | null>(null);
+  const skipClick = useRef(false);
+
+  function select(index: number) {
+    activeRef.current = index;
+    setActive(index);
+  }
+
+  function step(direction: number) {
+    select(wrapIndex(activeRef.current + direction));
+  }
+
+  function openPhoto(origin: HTMLButtonElement | null) {
+    returnFocus.current = origin;
+    setOpened({ initial: activeRef.current, source: photoElement.current?.getBoundingClientRect() });
+  }
+
+  function close() {
+    setOpened(null);
+    requestAnimationFrame(() => returnFocus.current?.focus({ preventScroll: true }));
+  }
+
+  useEffect(() => {
+    const display = monitor.current!;
+    let accumulated = 0, lastEvent = -Infinity, lastStep = -Infinity, direction = 0;
+    function wheel(e: WheelEvent) {
+      if (e.ctrlKey || e.metaKey) return;
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!delta) return;
+      const sign = Math.sign(delta);
+      const now = performance.now();
+      const newGesture = now - lastEvent > 170 || sign !== direction;
+      if (newGesture) { accumulated = 0; lastStep = -Infinity; }
+      lastEvent = now;
+      direction = sign;
+      const next = activeRef.current + sign;
+      if (next < 0 || next >= photos.length) {
+        // Finish the current wheel notch, then let the page scroll at either end.
+        if (now - lastStep < 165) e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      if (now - lastStep < 400) return;
+      accumulated += Math.abs(delta) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? display.clientHeight : 1);
+      if (accumulated >= 32) { select(next); accumulated = 0; lastStep = now; }
+    }
+    display.addEventListener("wheel", wheel, { passive: false });
+    return () => display.removeEventListener("wheel", wheel);
   }, []);
 
   useEffect(() => {
-    const surface = canvas.current!;
-    const tour = surface.closest<HTMLElement>(".gallery-tour")!;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const surface = stage.current!;
+    const lcd = monitor.current!;
+    const canvas = effect.current!;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let generation = 0;
-    async function configure() {
+    let tidy: (() => void) | undefined;
+    const run = async () => {
       const attempt = ++generation;
-      scene.current?.dispose(); scene.current = null; setReady(false);
-      if (reduced.matches) return;
-      try {
-        const { createGallery } = await import("./gallery-scene");
-        if (attempt !== generation) return;
-        const instance = createGallery(surface, tour, {
-          active: current.current, select, open,
-          ready: () => { if (attempt === generation) setReady(true); },
-          fail: () => { if (attempt === generation) { scene.current = null; setReady(false); } },
-        });
-        scene.current = instance;
-        instance.cover(modalOpen.current); instance.pause(pausedRef.current);
-      } catch { if (attempt === generation) setReady(false); }
-    }
-    void configure();
-    reduced.addEventListener("change", configure);
-    return () => { generation++; reduced.removeEventListener("change", configure); scene.current?.dispose(); scene.current = null; };
-  }, [open, select]);
+      tidy?.(); tidy = undefined;
+      if (motion.matches) return;
+      const { attachCameraMotion } = await import("./gallery-scene");
+      if (attempt === generation && !motion.matches) {
+        tidy = attachCameraMotion(surface, lcd, canvas, () => photoElement.current);
+      }
+    };
+    void run().catch(() => {});
+    const changed = () => { void run().catch(() => {}); };
+    motion.addEventListener("change", changed);
+    return () => { generation++; motion.removeEventListener("change", changed); tidy?.(); };
+  }, []);
 
-  function step(direction: number) {
-    if (ready && scene.current) scene.current.step(direction);
-    else { select(wrapIndex(current.current + direction)); scene.current?.step(direction); }
-  }
-  function openCurrent() { open(active, ready ? scene.current?.bounds() : fallback.current?.getBoundingClientRect()); }
-  function close() {
-    modalOpen.current = false; setOpened(null); scene.current?.cover(false);
-    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
-  }
   const photo = photos[active];
   return (
-    <section className={styles.gallery} aria-label="Featured photography" onKeyDown={event => {
-      if (modalOpen.current || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault(); step(event.key === "ArrowLeft" ? -1 : 1);
+    <section className={styles.gallery} aria-label="Featured photography" onKeyDown={e => {
+      if (opened || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
       }
     }}>
-      <div className={styles.room} data-renderer={ready ? "webgl" : "still"}>
-        <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
-        {!ready && <button type="button" className={styles.poster} onClick={openCurrent} aria-label={"Open " + photo.title}>
-          <Image ref={fallback} src={imageUrl(active)} alt={photo.alt} width={1365} height={2048} priority unoptimized />
-        </button>}
-        {ready && <button type="button" className={styles.motion} aria-label={paused ? "Resume floating motion" : "Pause floating motion"} aria-pressed={paused}
-          onClick={() => { const next = !paused; pausedRef.current = next; setPaused(next); scene.current?.pause(next); }}>
-          {paused ? <Play size={15} /> : <Pause size={15} />}
-        </button>}
+      <div className={styles.cameraHeader}>
+        <span><Camera size={16} aria-hidden="true" /> Sony α7 IV</span>
+        <button type="button" aria-pressed={closeUp} onClick={() => setCloseUp(v => !v)}>
+          {closeUp ? <Scan size={16} /> : <ZoomIn size={16} />} {closeUp ? "Show camera" : "Enlarge monitor"}
+        </button>
+      </div>
+      <div ref={stage} className={styles.stage} data-closeup={closeUp}>
+        <div className={styles.parallax}>
+          <div className={styles.camera}>
+            {/* Sony α7 IV photograph by Bautsch, CC0: https://commons.wikimedia.org/wiki/File:Sony.alpha.7IV.G.24-105mm.DSC00147.png */}
+            <Image className={styles.bodyPhoto} src="/camera/sony-a7-iv.webp" alt="Rear view of a Sony A7 IV with its monitor swung out to the left" width={2000} height={1333} priority unoptimized draggable={false} />
+            <button type="button" ref={monitor} className={styles.monitor} aria-label={`Open ${photo.title} full screen`} aria-describedby="camera-instructions"
+              onPointerDown={e => {
+                skipClick.current = false;
+                if (e.pointerType === "mouse" || !e.isPrimary) return;
+                touch.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerUp={e => {
+                const start = touch.current; touch.current = null;
+                if (!start || start.id !== e.pointerId) return;
+                const dx = e.clientX - start.x, dy = e.clientY - start.y;
+                if (Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                  skipClick.current = true; step(dx < 0 ? 1 : -1);
+                } else if (Math.hypot(dx, dy) > 12) { skipClick.current = true; }
+              }}
+              onPointerCancel={() => { touch.current = null; skipClick.current = true; }}
+              onClick={e => {
+                if (e.detail > 0 && skipClick.current) { skipClick.current = false; return; }
+                openPhoto(monitor.current);
+              }}>
+              <span className={styles.glass}>
+                <Image key={photo.file} ref={photoElement} className={styles.playbackPhoto} src={imageUrl(active)} alt={photo.alt}
+                  width={1365} height={2048} priority={active === 0} unoptimized draggable={false} />
+                <canvas ref={effect} className={styles.shader} aria-hidden="true" />
+                <span className={styles.playbackIcon} aria-hidden="true">▷</span>
+                <span className={styles.frameNumber} aria-hidden="true">{String(active + 1).padStart(2, "0")}/{String(photos.length).padStart(2, "0")}</span>
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
       <div className={styles.caption}>
-        <div className={styles.selection} aria-live="polite">
-          <span className={styles.category}>{String(active + 1).padStart(2, "0")} / 06 · {photo.category}</span>
+        <div className={styles.selection} aria-live="polite" aria-atomic="true">
+          <span className={styles.category}>{String(active + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")} · {photo.category}</span>
           <span className={styles.title}>{photo.title}</span>
         </div>
         <div className={styles.controls}>
           <button type="button" onClick={() => step(-1)} aria-label="Previous photograph"><ArrowLeft size={17} /></button>
           <button type="button" onClick={() => step(1)} aria-label="Next photograph"><ArrowRight size={17} /></button>
-          <button type="button" className={styles.expand} ref={opener} onClick={openCurrent} aria-label="Open full-screen photograph"><Maximize2 size={16} /> <span>Open</span></button>
+          <button type="button" className={styles.expand} onClick={e => openPhoto(e.currentTarget)} aria-label="Open full-screen photograph"><Maximize2 size={16} /> <span>Open</span></button>
         </div>
       </div>
+      <p className={styles.hint} id="camera-instructions"><span>Scroll over the monitor to browse. Click to open.</span><span>Swipe across the monitor to browse. Tap to open.</span></p>
       {opened && <PhotoLightbox {...opened} dismiss={close} />}
     </section>
   );

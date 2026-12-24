@@ -18,14 +18,15 @@ export default function ClientReviews() {
     return () => controller.abort();
   }, []);
   return (
-    <section id="reviews" className="review-band section-anchor">
+    <section data-motion-section id="reviews" className="review-band section-anchor">
       <div className="shell">
         <div className="review-heading">
+          <div className="slide-mount" aria-hidden="true"><span /></div>
           <div>
             <h2>Client <em>reviews.</em></h2>
             <p>Had a session with me? I’d love to hear how it went.</p>
           </div>
-          <Link href="/reviews" className="review-invite">Leave a review</Link>
+          <Link href="/reviews" className="review-invite press-control">Leave a review</Link>
         </div>
         {reviews.length > 0 && <div className="review-quotes">
           {reviews.map(item => <figure key={item.id}>
