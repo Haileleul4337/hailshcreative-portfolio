@@ -62,7 +62,7 @@ export default function PhotoLightbox({ initial, source, dismiss }: Props) {
       </div>
       <div className={styles.spread}>
         <div className={styles.imageWell}>
-          <Image key={photo.file} ref={print} src={imageUrl(index)} alt={photo.alt} width={1365} height={2048} unoptimized priority />
+          <Image key={photo.file} ref={print} src={imageUrl(index)} alt={photo.alt} width={photo.width} height={photo.height} unoptimized priority />
         </div>
         <div className={styles.notes} aria-live="polite" aria-atomic="true">
           <p className={styles.category}>{photo.category}</p>
@@ -72,7 +72,7 @@ export default function PhotoLightbox({ initial, source, dismiss }: Props) {
             {tags?.camera && <><dt>Camera</dt><dd>{tags.camera}</dd></>}
             {tags?.lens && <><dt>Lens</dt><dd>{tags.lens}</dd></>}
             {tags?.exposure && <><dt>Exposure</dt><dd>{tags.exposure}</dd></>}
-            <dt>Image</dt><dd>1,365 × 2,048 pixels</dd>
+            <dt>Image</dt><dd>{photo.width.toLocaleString("en-US")} × {photo.height.toLocaleString("en-US")} pixels</dd>
           </dl>
           {(!tags?.camera || !tags?.lens) && <p className={styles.metaNote}>
             {metadataFailed ? "Camera details could not be loaded." : !metadata ? "Reading camera details…" :

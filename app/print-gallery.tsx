@@ -129,9 +129,11 @@ export default function PrintGallery() {
                 openPhoto(monitor.current);
               }}>
               <span className={styles.glass}>
-                <Image key={photo.file} ref={photoElement} className={styles.playbackPhoto} src={imageUrl(active)} alt={photo.alt}
-                  width={1365} height={2048} priority={active === 0} unoptimized draggable={false} />
-                <canvas ref={effect} className={styles.shader} aria-hidden="true" />
+                <span className={styles.playbackFrame} style={{ width: `min(100%, ${100 * photo.width / photo.height}cqh)`, aspectRatio: photo.width / photo.height }}>
+                  <Image key={photo.file} ref={photoElement} className={styles.playbackPhoto} src={imageUrl(active)} alt={photo.alt}
+                    width={photo.width} height={photo.height} priority={active === 0} unoptimized draggable={false} />
+                  <canvas ref={effect} className={styles.shader} aria-hidden="true" />
+                </span>
                 <span className={styles.playbackIcon} aria-hidden="true">▷</span>
                 <span className={styles.frameNumber} aria-hidden="true">{String(active + 1).padStart(2, "0")}/{String(photos.length).padStart(2, "0")}</span>
               </span>

@@ -11,8 +11,9 @@
 .parallax { mix-blend-mode: multiply; }
 .monitor { position: absolute; left: 3.824%; top: 61.544%; width: 23.5294%; height: 22.0588%; transform-origin: 0 0; transform: matrix(.95,-.419,.49,.9,0,0); user-select: none; touch-action: pan-y pinch-zoom; cursor: zoom-in; background: #171917; margin: 0; padding: 0; border: 0; border-radius: 1px; }
 .monitor:focus-visible { outline: 3px solid #f2c46d; outline-offset: 2px; }
-.glass { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; background: linear-gradient(125deg,#1d2221,#0c0e0e); }
-.playbackPhoto, .shader { position: absolute; left: 50%; top: 0; height: 100%; width: auto; aspect-ratio: 1365 / 2048; transform: translateX(-50%); object-fit: contain; pointer-events: none; }
+.glass { container-type: size; position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; background: linear-gradient(125deg,#1d2221,#0c0e0e); }
+.playbackFrame { position: relative; display: block; max-height: 100%; }
+.playbackPhoto, .shader { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .shader { opacity: 0; }
 .playbackIcon, .frameNumber { position: absolute; color: #ebeee5; font: 500 clamp(3px, .52vw, 8px)/1 ui-monospace, monospace; pointer-events: none; }
 .playbackIcon { top: 9%; left: 5%; }

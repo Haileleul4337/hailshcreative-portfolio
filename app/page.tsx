@@ -14,7 +14,7 @@ const portfolioUrl = "https://hailshcreative.pic-time.com/portfolio";
 const portfolioEmbed = "https://hailshcreative.pic-time.com/client?headless=true";
 const formEndpoint = "https://formspree.io/f/xeergwpg";
 const emptyForm = { name: "", email: "", service: "", date: "", details: "" };
-const selections = [0, 1, 2];
+const selections = [0, 6, 8, 1, 2, 7, 9, 10];
 const services = [
   { name: "Weddings", value: "Wedding", description: "The ceremony, the celebration, and the moments in between." },
   { name: "Events", value: "Event", description: "Coverage of the room, the people, and the energy of the night." },
@@ -124,7 +124,7 @@ export default function Home() {
           </div>
           <div className="sample-grid filmstrip">
             {selections.map(index => (
-              <button type="button" className="sample-card" key={photos[index].file} aria-label={"Open " + photos[index].title} onClick={e => {
+              <button type="button" className="sample-card" data-wide={photos[index].width > photos[index].height} key={photos[index].file} aria-label={"Open " + photos[index].title} onClick={e => {
                 proofOpener.current = e.currentTarget;
                 setSelected({ initial: index, source: e.currentTarget.querySelector("img")?.getBoundingClientRect() });
               }}>

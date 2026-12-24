@@ -58,6 +58,8 @@ export function attachCameraMotion(stage: HTMLElement, monitor: HTMLElement, can
     if (image !== current) {
       uniforms.print.value?.dispose();
       current = image;
+      const scale = 600 / Math.max(image.naturalWidth, image.naturalHeight);
+      renderer.setSize(Math.round(image.naturalWidth * scale), Math.round(image.naturalHeight * scale), false);
       const texture = new THREE.Texture(image);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.needsUpdate = true;
@@ -73,7 +75,6 @@ export function attachCameraMotion(stage: HTMLElement, monitor: HTMLElement, can
     if (renderer || effectUnavailable) return;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, powerPreference: "low-power", alpha: true, antialias: false });
-      renderer.setSize(400, 600, false);
     } catch { effectUnavailable = true; }
   }
   monitor.addEventListener("pointerenter", e => {
